@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Person Tracking Camera</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        video {
+            display: none;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ed8936;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .instructions {
+            background: #f7fafc;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .instructions h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .instructions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .instructions li {
+            padding: 8px 0;
+            color: #4a5568;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .instructions li:before {
+            content: "✓";
+            background: #667eea;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #edf2f7;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .status-label {
+            font-size: 0.85rem;
+            color: #718096;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-value {
+            font-size: 1.1rem;
+            color: #2d3748;
+            font-weight: bold;
+        }
+
+        .status-value.recording {
+            color: #f56565;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .feature-card {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .feature-card h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .feature-card p {
+            color: #4a5568;
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #4a5568;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .status-bar {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎥 AI Person Tracking Camera</h1>
+        <p>Automatically track and follow people in real-time</p>
+    </div>
+
+    <div class="container">
+        <div id="loadingScreen" class="loading">
+            <div class="loading-spinner"></div>
+            <h3>Initializing Camera...</h3>
+            <p>Please allow camera access when prompted</p>
+        </div>
+
+        <div id="mainApp" style="display: none;">
+            <div class="instructions">
+                <h3>📋 How to Use</h3>
+                <ul>
+                    <li><strong>Click on a person</strong> in the video to start tracking</li>
+                    <li><strong>Press SPACE</strong> to start/stop recording</li>
+                    <li><strong>Press R</strong> to reset and select a new person</li>
+                    <li><strong>Press Q</strong> to stop the application</li>
+                </ul>
+            </div>
+
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-label">Status</span>
+                    <span class="status-value" id="statusValue">IDLE</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Recording</span>
+                    <span class="status-value" id="recordingValue">OFF</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">FPS</span>
+                    <span class="status-value" id="fpsValue">--</span>
+                </div>
+            </div>
+
+            <div class="video-container">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvas"></canvas>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="window.app?.resetTracking()">
+                    🔄 Reset Tracking
+                </button>
+                <button class="btn btn-success" id="recordBtn" onclick="window.app?.toggleRecording()">
+                    ⏺ Start Recording
+                </button>
+                <button class="btn btn-danger" onclick="window.app?.stop()">
+                    ⏹ Stop Camera
+                </button>
+            </div>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4>🎯 Smart Tracking</h4>
+                    <p>Automatically follows selected person</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🎬 Auto-Framing</h4>
+                    <p>Keeps subject centered and properly sized</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔍 Focus Control</h4>
+                    <p>Maintains optimal focus distance</p>
+                </div>
+                <div class="feature-card">
+                    <h4>↩️ Loss Recovery</h4>
+                    <p>Re-identifies if tracking is lost</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="ai_camera_tracker.js"></script>
+    <script>
+        // Custom initialization to update UI
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('Initializing Smart Camera Tracker...');
+            
+            // Override default initialization
+            const app = new SmartCameraApp('videoElement', 'canvas');
+            window.app = app; // Make accessible globally
+            
+            // Custom state change handler
+            const originalProcessFrame = app.processFrame.bind(app);
+            app.processFrame = function() {
+                originalProcessFrame();
+                updateUI();
+            };
+            
+            // Initialize
+            const initialized = await app.initialize();
+            
+            if (initialized) {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                app.start();
+                console.log('Application running!');
+            } else {
+                document.getElementById('loadingScreen').innerHTML = `
+                    <h3 style="color: #f56565;">❌ Camera Access Denied</h3>
+                    <p>Please allow camera access and refresh the page</p>
+                `;
+            }
+        });
+
+        function updateUI() {
+            if (!window.app) return;
+            
+            // Update status
+            const statusValue = document.getElementById('statusValue');
+            if (statusValue) {
+                statusValue.textContent = window.app.state.toUpperCase();
+                statusValue.style.color = window.app.state === 'tracking' ? '#48bb78' : '#4a5568';
+            }
+            
+            // Update recording status
+            const recordingValue = document.getElementById('recordingValue');
+            const recordBtn = document.getElementById('recordBtn');
+            if (recordingValue && recordBtn) {
+                if (window.app.recording) {
+                    recordingValue.textContent = 'RECORDING';
+                    recordingValue.classList.add('recording');
+                    recordBtn.textContent = '⏹ Stop Recording';
+                    recordBtn.className = 'btn btn-danger';
+                } else {
+                    recordingValue.textContent = 'OFF';
+                    recordingValue.classList.remove('recording');
+                    recordBtn.textContent = '⏺ Start Recording';
+                    recordBtn.className = 'btn btn-success';
+                }
+            }
+            
+            // Update FPS
+            const fpsValue = document.getElementById('fpsValue');
+            if (fpsValue && window.app.frameTimes.length > 0) {
+                const avgTime = window.app.frameTimes.reduce((a, b) => a + b, 0) / window.app.frameTimes.length;
+                const fps = avgTime > 0 ? (1000 / avgTime).toFixed(1) : 0;
+                fpsValue.textContent = fps;
+            }
+        }
+    </script>
+</body>
+</html>
